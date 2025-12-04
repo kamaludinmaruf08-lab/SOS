@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game SOS (Tic-Tac-Toe) - Mode Bot</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f4f4f9;
+            color: #333;
+            padding-top: 20px;
+        }
+
+        h1 {
+            color: #2c3e50;
+        }
+
+        /* Styling untuk pilihan mode */
+        #mode-selection {
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        #mode-selection button {
+            padding: 8px 15px;
+            margin: 0 5px;
+            font-size: 1em;
+            cursor: pointer;
+            border: 2px solid #3498db;
+            background-color: white;
+            color: #3498db;
+            border-radius: 5px;
+            transition: all 0.2s;
+        }
+
+        #mode-selection button.active {
+            background-color: #3498db;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            margin: 20px 0;
+            border: 3px solid #333;
+            background-color: #eee;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4em;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid #ccc;
+            transition: background-color 0.2s;
+        }
+
+        .cell:hover {
+            background-color: #e0e0e0;
+        }
+
+        #status {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        #restart {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            cursor: pointer;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.3s;
+        }
+
+        #restart:hover {
+            background-color: #27ad60;
+        }
+    </style>
+</head>
+<body>
+    <h1>Game SOS (Tic-Tac-Toe)</h1>
+    
+    <div id="mode-selection">
+        <button id="mode-player" class="active">Pemain vs Pemain</button>
+        <button id="mode-bot">Pemain vs Computer</button>
+    </div>
+
+    <div id="status">Giliran: X</div>
+    
+    <div id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+    
+    <button id="restart">Mulai Ulang</button>
+
+    <script>
+        // Variabel Global
+        const statusDisplay = document.querySelector('#status');
+        const restartButton = document.querySelector('#restart');
+        const cells = document.querySelectorAll('.cell');
+        const modePlayerButton = document.querySelector('#mode-player');
+        const modeBotButton = document.querySelector('#mode-bot');
+
+        let gameActive = true;
+        let currentPlayer = "X";
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let isVsBotMode = false; 
+
+        // Kondisi Kemenangan
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        // Pesan-pesan
+        const winningMessage = () => Pemain ${currentPlayer} Menang! 🎉;
+        const drawMessage = () => Permainan Seri! 🤝;
+        const currentPlayerTurn = () => Giliran: ${currentPlayer};
+
+        // Inisialisasi Tampilan
+        statusDisplay.innerHTML = currentPlayerTurn();
+
+        // --- Fungsi Logika Inti ---
+
+        function handleCellPlayed(clickedCell, clickedCellIndex) {
+            gameState[clickedCellIndex] = currentPlayer;
+            clickedCell.innerHTML = currentPlayer;
+        }
+
+        function handlePlayerChange() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusDisplay.innerHTML = currentPlayerTurn();
+            
+            // Panggil Bot jika mode aktif dan sekarang giliran 'O' (Bot)
+            if (isVsBotMode && currentPlayer === "O" && gameActive) {
+                // Beri sedikit jeda agar terlihat seperti Bot sedang "berpikir"
+                setTimeout(botMove, 500); 
+            }
+        }
+
+        function handleResultValidation() {
+            let roundWon = false;
+            for (const condition of winningConditions) {
+                let [a, b, c] = condition;
+                if (gameState[a] !== '' && gameState[a] === gameState[b] && gameState[b] === gameState[c]) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusDisplay.innerHTML = winningMessage();
+                gameActive = false;
+                return;
+            }
+
+            let roundDraw = !gameState.includes("");
+            if (roundDraw) {
+                statusDisplay.innerHTML = drawMessage();
+                gameActive = false;
+                return;
+            }
+
+            handlePlayerChange();
+        }
+
+        // --- Logika Bot (BotMove) yang Ditingkatkan ---
+
+        function checkWinOrBlock(player) {
+            // Periksa apakah pemain tertentu ('X' atau 'O') dapat menang (atau diblokir) dalam satu langkah
+            for (const condition of winningConditions) {
+                const [a, b, c] = condition;
+                
+                // Buat salinan gameState sementara
+                const tempState = [...gameState];
+
+                // Coba setiap posisi kosong dalam kondisi kemenangan ini
+                if (tempState[a] === '' && tempState[b] === player && tempState[c] === player) return a;
+                if (tempState[b] === '' && tempState[a] === player && tempState[c] === player) return b;
+                if (tempState[c] === '' && tempState[a] === player && tempState[b] === player) return c;
+            }
+            return -1; // Tidak ada langkah menang/blokir yang ditemukan
+        }
+
+
+        function botMove() {
+            // 1. Prioritas Menang: Cek apakah Bot ('O') bisa menang
+            let winningMove = checkWinOrBlock("O");
+            if (winningMove !== -1) {
+                performMove(winningMove);
+                return;
+            }
+
+            // 2. Prioritas Blokir: Cek apakah Pemain ('X') akan menang
+            let blockingMove = checkWinOrBlock("X");
+            if (blockingMove !== -1) {
+                performMove(blockingMove);
+                return;
+            }
+
+            // 3. Prioritas Terbaik: Ambil kotak Tengah (index 4) jika kosong
+            if (gameState[4] === '') {
+                performMove(4);
+                return;
+            }
+
+            // 4. Prioritas Sudut: Coba ambil sudut secara acak jika kosong
+            const corners = [0, 2, 6, 8].filter(i => gameState[i] === '');
+            if (corners.length > 0) {
+                const randomCorner = corners[Math.floor(Math.random() * corners.length)];
+                performMove(randomCorner);
+                return;
+            }
+
+            // 5. Prioritas Acak: Ambil langkah acak yang tersedia (Langkah sisa)
+            const availableCells = gameState.map((cell, index) => cell === "" ? index : -1).filter(index => index !== -1);
+            if (availableCells.length > 0) {
+                const randomIndex = availableCells[Math.floor(Math.random() * availableCells.length)];
+                performMove(randomIndex);
+                return;
+            }
+        }
+
+        function performMove(index) {
+            const botCell = cells[index];
+            handleCellPlayed(botCell, index);
+            handleResultValidation();
+        }
+
+        // --- Event Handlers & Pengaturan Mode ---
+
+        function handleCellClick(event) {
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            // Hanya izinkan klik jika giliran 'X' (Pemain) dan game aktif
+            if (gameState[clickedCellIndex] !== "" || !gameActive || (isVsBotMode && currentPlayer === "O")) {
+                return;
+            }
+            
+            // Lakukan langkah pemain 'X'
+            handleCellPlayed(clickedCell, clickedCellIndex);
+            handleResultValidation();
+        }
+
+        function handleRestartGame() {
+            gameActive = true;
+            currentPlayer = "X";
+            gameState = ["", "", "", "", "", "", "", "", ""];
+            statusDisplay.innerHTML = currentPlayerTurn();
+            cells.forEach(cell => cell.innerHTML = ""); 
+            clearTimeout(); // Hapus botMove yang tertunda
+        }
+
+        function setMode(isBot) {
+            isVsBotMode = isBot;
+            
+            // Perbarui tampilan tombol
+            modePlayerButton.classList.remove('active');
+            modeBotButton.classList.remove('active');
+            if (isBot) {
+                modeBotButton.classList.add('active');
+            } else {
+                modePlayerButton.classList.add('active');
+            }
+            
+            handleRestartGame(); 
+        }
+
+        // Tambahkan event listener
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+        restartButton.addEventListener('click', handleRestartGame);
+        
+        modePlayerButton.addEventListener('click', () => setMode(false));
+        modeBotButton.addEventListener('click', () => setMode(true));
+
+        // Set mode awal
+        setMode(true); // Default ke Bot mode agar langsung terasa
+    </script>
+</body>
+</html>
